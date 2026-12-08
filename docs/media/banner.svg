@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 240" width="1200" height="240" role="img" aria-label="plugged-in">
+  <!-- port: a socket open to the left; its light turns green when the plug seats -->
+  <path fill="none" stroke="#10151f" stroke-width="10" stroke-linejoin="round" d="M300 66 H226 V174 H300" transform="translate(526 0) scale(-1 1)"/>
+  <circle cx="290" cy="120" r="9" fill="#00a05a">
+    <animate attributeName="opacity" values="0.15;0.15;1;1;0.15" keyTimes="0;0.44;0.5;0.85;1" dur="3s" repeatCount="indefinite"/>
+  </circle>
+  <!-- cable and plug -->
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="-70 0;0 0;0 0;-70 0" keyTimes="0;0.45;0.85;1" dur="3s" repeatCount="indefinite"/>
+    <rect x="20" y="114" width="150" height="12" rx="4" fill="#ffb400"/>
+    <rect x="150" y="102" width="122" height="36" rx="6" fill="#0a5cff"/>
+  </g>
+  <text x="350" y="122" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="92" font-weight="700" letter-spacing="-2" fill="#10151f">plugged-in</text>
+  <text x="354" y="180" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="27" fill="#556070">Vision-guided cable insertion for a UR5e. No learned weights.</text>
+</svg>
