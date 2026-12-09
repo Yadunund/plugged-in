@@ -23,9 +23,11 @@ HALF_Y_M = 0.02
 # Board-frame geometry of each rail's module and port entrance (mm), measured in simulation:
 # module origin = ORIGIN(rail) + (1000 * translation, 0, 0); module orientation = Rz(YAW0 + configured
 # yaw) Rx(ROLL0), as in task_board.urdf.xacro (SC ports are mounted rolled by 90 deg).
+# Slide ranges are each module's full travel in its slot (task_board.urdf.xacro), wider for NIC
+# cards than the documented scene limits, so scenes outside those limits are still searched.
 NIC = {"origin": lambda r: (-81.42, -174.5 + 40.0 * r, 12.0), "yaw0": 0.0, "roll0": 0.0,
        "entrance": {0: (10.95, -12.29, 167.27), 1: (-12.25, -12.29, 167.27)},
-       "t_range": (-0.0215, 0.0234), "yaw_range_deg": 10.0, "cross_range": 0.003}
+       "t_range": (-0.048, 0.036), "yaw_range_deg": 10.0, "cross_range": 0.003}
 SC = {"origin": lambda r: (-75.0, 29.5 + 41.0 * r, 16.5), "yaw0": math.pi / 2, "roll0": math.pi / 2,
       "entrance": {0: (0.0, 13.64, 0.0)},
       "t_range": (-0.06, 0.055), "yaw_range_deg": 1.0,

@@ -52,8 +52,9 @@ the image border the board runs off, rises 5 cm and fits again.
 
 <img src="media/port-search.png" width="420" align="right" alt="Search score over module slide and yaw">
 
-The board pose fixes the target rail. The module's unknowns are its slide along the rail, its yaw
-(NIC cards, ±10°) and a small offset across the rail that absorbs board-pose error.
+The board pose fixes the target rail. The module's unknowns are its slide along the rail (its full travel in the slot:
+−48 to +36 mm for NIC cards, −60 to +55 mm for SC ports), its yaw (NIC cards, ±10°) and a small
+offset across the rail that absorbs board-pose error.
 
 - **Rectify.** For each hypothesis, a 70 × 40 mm grid at 0.5 mm (141 × 81 points) on the entrance
   plane is projected into every camera and sampled with `cv2.remap`.
@@ -62,7 +63,7 @@ The board pose fixes the target rail. The module's unknowns are its slide along 
 - **Score.** Normalised cross-correlation (NCC) with a per-port template (the mean rectified
   appearance over simulated views with known port poses), averaged over the cameras that see the
   plane.
-- **Search.** A coarse grid (2 mm, 2°, 1 mm; every third template point) scores 1771 NIC or 174
+- **Search.** A coarse grid (2 mm, 2°, 1 mm; every third template point) scores 3311 NIC or 174
   SC hypotheses. A full-resolution pattern search refines the best three. Scores under 0.15 count
   as not found.
 

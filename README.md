@@ -90,7 +90,7 @@ Every step, with its algorithm and parameters: **[docs/how-it-works.md](docs/how
 | Targets | SFP into NIC card ports (5 rails × 2 ports), SC into SC ports (2 rails) |
 | Stack | ROS 2 Kilted, the toolkit's `aic_model` policy interface |
 | Dependencies | `numpy`, `opencv` (both in the toolkit image) |
-| Vision time | ~0.5 s board fit, ~0.9 s port search (one CPU process) |
+| Vision time | ~0.5 s board fit, ~1.4 s port search (one CPU process) |
 
 <details>
 <summary><b>Submission image</b></summary>
