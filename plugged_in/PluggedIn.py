@@ -33,6 +33,7 @@ from tf2_ros import TransformException
 
 from plugged_in import board_pose as bp
 from plugged_in import geometry as g
+from plugged_in import plug_in_hand as pih
 from plugged_in import port_refine as pr
 from plugged_in.parse_task import TaskRefused, parse_task
 
@@ -46,8 +47,13 @@ DEFAULTS = {
     # on later calls when it is more than home_tol_m or home_tol_deg away.
     # The port search's coarse grid scores every refine_stride-th template point with cross-rail
     # steps of refine_cross_step_m and refines its refine_top_k best poses at full resolution.
+    # locate_plug: the plug tip's place in the gripper is estimated from the start view
+    # (plug_in_hand), searching locate_search_px around the nominal tip's projection in each camera,
+    # and used in place of the nominal grasp when within locate_max_m of it; the grasp varies from
+    # trial to trial by up to ~8 mm at the tip.
     "identify_target": {"look_step_m": 0.20, "look_rise_m": 0.05,
                         "look_settle_s": 0.6, "min_refine_score": 0.15,
+                        "locate_plug": True, "locate_max_m": 0.015, "locate_search_px": 80,
                         "refine_stride": 3, "refine_top_k": 3, "refine_cross_step_m": 0.001,
                         "still_s": 0.2, "still_m": 0.0005, "still_max_s": 3.0,
                         "home_tol_m": 0.005, "home_tol_deg": 2.0},
@@ -72,10 +78,11 @@ DEFAULTS = {
     # stall_progress_m in stall_window_s), raise the push towards lead_max_m, spiral in the entrance
     # plane up to spiral_max_m and turn wiggle_deg about the axis; back off above contact_limit_n.
     # Seated within seated_tol_m of full depth, the plug is held overshoot_m past it for hold_s so
-    # the port's touch sensor registers. No push when the plug starts more than blocked_m before
-    # the entrance. SC is pushed harder and turned, bottoms out ~0.3 mm short of full depth, and its
-    # sensor needs 1 s of unbroken contact.
-    "insert": {"overshoot_m": 0.003, "hold_s": 1.0,
+    # the port's touch sensor registers; the SFP sensor registers shortly after full depth, so the
+    # hold lasts 1.5 s. No push when the plug starts more than blocked_m before the entrance. SC is
+    # pushed harder and turned, bottoms out ~0.3 mm short of full depth, and its sensor needs 1 s of
+    # unbroken contact.
+    "insert": {"overshoot_m": 0.003, "hold_s": 1.5,
                "lead_m": 0.004, "lead_max_m": 0.03, "lead_step_m": 0.002,
                "stall_window_s": 0.5, "stall_progress_m": 0.0003,
                "spiral_max_m": 0.0025, "spiral_step_m": 0.00025, "spiral_rev_s": 0.5,
@@ -90,6 +97,7 @@ DEFAULTS = {
 RATE_S = 0.02
 CAMERAS = ("left", "center", "right")
 TEMPLATES = pathlib.Path(__file__).resolve().parent / "data" / "port_templates.npz"
+PLUG_TEMPLATES = pathlib.Path(__file__).resolve().parent / "data" / "plug_templates.npz"
 
 
 def load_config():
@@ -136,6 +144,8 @@ class PluggedIn(Policy):
         self._estimates = os.path.join(out, "estimates.jsonl") if out else None
         self._logo = bp.Template.from_cad()
         self._templates = dict(np.load(TEMPLATES))
+        self._plug_templates = dict(np.load(PLUG_TEMPLATES))
+        self._tip = {}
         # Vision runs in a worker process, clear of the node's callbacks; in process as a fallback.
         self._worker = None
         try:
@@ -202,6 +212,7 @@ class PluggedIn(Policy):
         c = self._cfg["identify_target"]
         t0, w0 = self._now(), time.monotonic()
         start = self._view(get_observation)
+        self._locate_plug(start, spec["plug"])
         board_h, look = self._board(start), None
         if board_h is None:
             cam_h = start["cameras"]["center"]["h"]
@@ -261,6 +272,34 @@ class PluggedIn(Policy):
         self._log("start", tcp=self._pose_log(tcp), home=self._pose_log(self._home), returned=returned,
                   wait_s=round(self._now() - t0, 2))
 
+    def _tip_in_tcp(self, plug):
+        """The plug tip in the TCP frame: the nominal grasp, its position replaced by this trial's
+        estimate from the wrist cameras when there is one."""
+        h = g.tip_in_tcp(plug)
+        if plug in self._tip:
+            h = h.copy()
+            h[:3, 3] = self._tip[plug]
+        return h
+
+    def _locate_plug(self, view, plug):
+        """Estimate where the plug tip sits in the gripper (plug_in_hand); keep the nominal grasp
+        when there is no estimate or it is more than locate_max_m from nominal."""
+        c = self._cfg["identify_target"]
+        self._tip.pop(plug, None)
+        if not c["locate_plug"]:
+            return
+        tcp = self._tcp()
+        cams = {cam: {"K": v["K"], "in_tcp": np.linalg.inv(tcp) @ v["h"]} for cam, v in view["cameras"].items()}
+        nominal = g.tip_in_tcp(plug)[:3, 3]
+        tip, info = pih.estimate(view["images"], cams, nominal, self._plug_templates, plug,
+                                 search_px=c["locate_search_px"])
+        shift = None if tip is None else float(np.linalg.norm(tip - nominal))
+        used = shift is not None and shift <= c["locate_max_m"]
+        if used:
+            self._tip[plug] = tip
+        self._log("locate_plug", used=used, shift_mm=None if shift is None else round(shift * 1000, 2),
+                  tip_tcp_mm=None if tip is None else [round(float(v) * 1000, 2) for v in tip], **info)
+
     def _view(self, get_observation):
         """The three wrist images (BGR) and their cameras (K, pose in base_link) right now."""
         obs = get_observation()
@@ -306,7 +345,7 @@ class PluggedIn(Policy):
 
     def _tcp_at_depth(self, entrance, plug, depth):
         """TCP pose that puts the plug tip on the port axis at `depth` past the entrance."""
-        return entrance @ g.trans(z=depth) @ np.linalg.inv(g.tip_in_tcp(plug))
+        return entrance @ g.trans(z=depth) @ np.linalg.inv(self._tip_in_tcp(plug))
 
     def _stream(self, move_robot, start, goal, c, shape):
         """Stream one segment from start to goal; its duration grows with distance and rotation."""
@@ -387,7 +426,7 @@ class PluggedIn(Policy):
 
     def _depth(self, entrance, plug):
         """Measured plug tip in the entrance frame (from the TCP and the fixed grasp)."""
-        return (np.linalg.inv(entrance) @ self._tcp() @ g.tip_in_tcp(plug))[:3, 3]
+        return (np.linalg.inv(entrance) @ self._tcp() @ self._tip_in_tcp(plug))[:3, 3]
 
     def insert(self, move_robot, entrance, plug, get_observation):
         c = dict(self._cfg["insert"])
@@ -428,10 +467,10 @@ class PluggedIn(Policy):
             if radius > 0.0 and c["wiggle_deg"] > 0.0:
                 turn = math.radians(c["wiggle_deg"]) * math.sin(2 * phase)
                 offset = offset @ pr.se3(0.0, 0.0, 0.0, turn)
-            self._move(move_robot, entrance @ offset @ np.linalg.inv(g.tip_in_tcp(plug)), gains)
+            self._move(move_robot, entrance @ offset @ np.linalg.inv(self._tip_in_tcp(plug)), gains)
             self.sleep_for(RATE_S)
         if seated:
-            hold = entrance @ g.trans(0.0, 0.0, full + c["overshoot_m"]) @ np.linalg.inv(g.tip_in_tcp(plug))
+            hold = entrance @ g.trans(0.0, 0.0, full + c["overshoot_m"]) @ np.linalg.inv(self._tip_in_tcp(plug))
             t_hold = self._now()
             while self._now() - t_hold < c["hold_s"]:
                 self._move(move_robot, hold, gains)
