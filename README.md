@@ -30,7 +30,7 @@ In the challenge toolkit's evaluation container (see its getting-started guide):
 
 ```bash
 git clone https://github.com/Yadunund/plugged-in.git
-PYTHONPATH=$PWD/plugged-in \
+PYTHONPATH=$PWD/plugged-in${PYTHONPATH:+:$PYTHONPATH} \
   ros2 run aic_model aic_model --ros-args -p use_sim_time:=true -p policy:=plugged_in.PluggedIn
 ```
 
