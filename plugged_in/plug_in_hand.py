@@ -59,7 +59,8 @@ def _solve(A, b, max_px):
 
 
 def estimate(images, cameras, tip_nominal, templates, plug, search_px=40, min_score=0.3, max_px=3.0):
-    """Tip position in the TCP frame, or None when fewer than two cameras find the plug.
+    """Tip position in the TCP frame, or None when fewer than two cameras find the plug or the
+    cameras that do disagree by more than max_px.
 
     images: {cam: BGR}; cameras: {cam: {"K", "in_tcp"}}; tip_nominal: 3-vector in the TCP frame;
     templates: {"<plug>_<cam>": gradient template centred on the tip}. Returns (tip, info)."""
@@ -84,4 +85,6 @@ def estimate(images, cameras, tip_nominal, templates, plug, search_px=40, min_sc
         return None, info
     d, r = _solve(A, b, max_px)
     info["residual_px"] = round(r, 2)
+    if r > max_px:
+        return None, info
     return tip_nominal + d, info
