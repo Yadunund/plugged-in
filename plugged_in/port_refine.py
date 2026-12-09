@@ -23,11 +23,16 @@ HALF_Y_M = 0.02
 # Board-frame geometry of each rail's module and port entrance (mm), measured in simulation:
 # module origin = ORIGIN(rail) + (1000 * translation, 0, 0); module orientation = Rz(YAW0 + configured
 # yaw) Rx(ROLL0), as in task_board.urdf.xacro (SC ports are mounted rolled by 90 deg).
-# Slide ranges are each module's full travel in its slot (task_board.urdf.xacro), wider for NIC
-# cards than the documented scene limits, so scenes outside those limits are still searched.
+# t_range is each module's full travel in its slot (task_board.urdf.xacro). A NIC card's two ports
+# look alike, so a pose shifted by the port spacing can match almost as well as the true one: a
+# pose outside t_documented, the range the challenge documents for scenes, is kept only when it
+# outscores the best pose inside it by out_margin. A NIC pose's score averages over all three
+# cameras (a camera that does not see the entrance plane counts as 0), so a match seen by one
+# camera does not outrank one seen by several.
 NIC = {"origin": lambda r: (-81.42, -174.5 + 40.0 * r, 12.0), "yaw0": 0.0, "roll0": 0.0,
        "entrance": {0: (10.95, -12.29, 167.27), 1: (-12.25, -12.29, 167.27)},
-       "t_range": (-0.048, 0.036), "yaw_range_deg": 10.0, "cross_range": 0.003}
+       "t_range": (-0.048, 0.036), "t_documented": (-0.0215, 0.0234), "out_margin": 0.10,
+       "all_cameras": True, "yaw_range_deg": 10.0, "cross_range": 0.003}
 SC = {"origin": lambda r: (-75.0, 29.5 + 41.0 * r, 16.5), "yaw0": math.pi / 2, "roll0": math.pi / 2,
       "entrance": {0: (0.0, 13.64, 0.0)},
       "t_range": (-0.06, 0.055), "yaw_range_deg": 1.0,
@@ -121,15 +126,18 @@ def ncc(a, b):
     return float((x * y).sum() / d) if d > 0 else None
 
 
-def score(images, cameras, entrance_h, template, stride=1):
-    """Mean NCC over the cameras that see the plane; template already strided like the grid."""
+def score(images, cameras, entrance_h, template, stride=1, all_cameras=False):
+    """Mean NCC over the cameras that see the plane, or over all cameras with 0 for those that do
+    not (all_cameras); template already strided like the grid."""
     vals = []
     for c, gray in images.items():
         r = rectify(gray, cameras[c]["K"], cameras[c]["h"], entrance_h, stride)
         s = ncc(r, template)
         if s is not None:
             vals.append(s)
-    return (float(np.mean(vals)), len(vals)) if vals else (-1.0, 0)
+    if not vals:
+        return (-1.0, 0)
+    return (float(np.sum(vals)) / len(images) if all_cameras else float(np.mean(vals)), len(vals))
 
 
 def build_templates(samples):
@@ -157,28 +165,44 @@ def search(images, cameras, board_h, kind, rail, port_index, template,
     The coarse grid scores every stride-th template point in each direction; the top_k coarse
     poses are each refined by the pattern search at full resolution and the best kept.
 
-    Returns (entrance_h, score, n_cameras, (t, yaw, cross))."""
+    Returns (entrance_h, score, n_cameras, (t, yaw, cross)); the score is the mean over the cameras
+    that see the entrance plane."""
     g = KIND[kind]
     t_lo, t_hi = g["t_range"]
     y_rng = math.radians(g["yaw_range_deg"])
     cross_range = g["cross_range"]
     coarse_template = template[::stride, ::stride]
+    all_cams = g.get("all_cameras", False)
     ranked = []
     for t in np.arange(t_lo, t_hi + 1e-9, coarse[0]):
         for yaw in np.arange(-y_rng, y_rng + 1e-9, coarse[1]) if y_rng > coarse[1] else [0.0]:
             for cross in np.arange(-cross_range, cross_range + 1e-9, coarse[2]):
                 s, _ = score(images, cameras, entrance_pose(board_h, kind, rail, port_index, t, yaw, cross),
-                             coarse_template, stride)
+                             coarse_template, stride, all_cams)
                 ranked.append((s, np.array([t, yaw, cross])))
     ranked.sort(key=lambda r: -r[0])
-    best = None
-    for _, start in ranked[:top_k]:
-        s, n = score(images, cameras, entrance_pose(board_h, kind, rail, port_index, *start), template)
-        refined = refine(images, cameras, board_h, kind, rail, port_index, template, coarse, (s, n, start))
-        if best is None or refined[0] > best[0]:
-            best = refined
+
+    def best_of(starts):
+        best = None
+        for start in starts:
+            s, n = score(images, cameras, entrance_pose(board_h, kind, rail, port_index, *start), template,
+                         all_cameras=all_cams)
+            refined = refine(images, cameras, board_h, kind, rail, port_index, template, coarse, (s, n, start))
+            if best is None or refined[0] > best[0]:
+                best = refined
+        return best
+
+    best = best_of([start for _, start in ranked[:top_k]])
+    doc = g.get("t_documented")
+    if doc is not None and not doc[0] <= best[2][0] <= doc[1]:
+        inside = best_of([start for _, start in ranked if doc[0] <= start[0] <= doc[1]][:top_k])
+        if inside is not None and best[0] < inside[0] + g["out_margin"]:
+            best = inside
     s, n, params = best
-    return entrance_pose(board_h, kind, rail, port_index, *params), s, n, tuple(params)
+    entrance = entrance_pose(board_h, kind, rail, port_index, *params)
+    if all_cams:
+        s, n = score(images, cameras, entrance, template)
+    return entrance, s, n, tuple(params)
 
 
 def refine(images, cameras, board_h, kind, rail, port_index, template, coarse, start):
@@ -199,7 +223,8 @@ def refine(images, cameras, board_h, kind, rail, port_index, template, coarse, s
                 trial[i] = np.clip(trial[i] + sgn * steps[i], lo[i], hi[i])
                 if trial[i] == params[i]:
                     continue
-                ts, tn = score(images, cameras, entrance_pose(board_h, kind, rail, port_index, *trial), template)
+                ts, tn = score(images, cameras, entrance_pose(board_h, kind, rail, port_index, *trial), template,
+                               all_cameras=g.get("all_cameras", False))
                 if ts > s:
                     s, n, params, improved = ts, tn, trial, True
         if not improved:
