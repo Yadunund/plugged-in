@@ -61,7 +61,7 @@ scorer's; trial cells are rounded.
 | 2 | 97.2 · 98.3 · 98.1 | **293.6** | 96.6 · 97.0 · 97.8 | **291.5** |
 | 3 | 97.6 · 98.2 · 98.0 | **293.8** | 96.3 · 94.7 · 97.8 | **288.9** |
 
-A full insertion takes 12–24 s.
+A trial takes 12–24 s from the task to a full insertion.
 
 ## How it works
 

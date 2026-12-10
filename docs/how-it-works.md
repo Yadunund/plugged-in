@@ -1,6 +1,6 @@
 # How plugged-in works
 
-Each `insert_cable` call runs five steps. Every parameter named here is in `DEFAULTS` in
+Each `insert_cable` call runs the steps below. Every parameter named here is in `DEFAULTS` in
 [`PluggedIn.py`](../plugged_in/PluggedIn.py).
 
 ```mermaid
@@ -23,9 +23,8 @@ never guesses a target.
 ## Start pose
 
 The arm waits until the TCP moves less than `still_m` over `still_s`, for at most `still_max_s`
-(3 s). The first trial keeps that
-pose; later trials return to it when they start more than `home_tol_m` or `home_tol_deg` away, so
-every port search sees the board from the same height.
+(3 s). The first trial keeps that pose; later trials return to it when they start more than
+`home_tol_m` or `home_tol_deg` away, so every port search sees the board from the same height.
 
 ## Board pose ([`board_pose.py`](../plugged_in/board_pose.py))
 
