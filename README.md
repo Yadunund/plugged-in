@@ -129,9 +129,11 @@ With `PLUGGED_IN_LOG_DIR` set, each step appends its estimates, stamped with sim
 | `plugged_in/parse_task.py` | Task name grammar |
 | `plugged_in/board_pose.py` | Board pose from the logo |
 | `plugged_in/port_refine.py` | Port search on rectified gradient images |
+| `plugged_in/plug_in_hand.py` | Where the plug sits in the gripper |
 | `plugged_in/vision_worker.py` | Worker process for the board fit and port search |
 | `plugged_in/geometry.py` | Frames, the plug grasps, conversions |
 | `plugged_in/data/port_templates.npz` | Port templates (mean rectified gradients per port) |
+| `plugged_in/data/plug_templates.npz` | Plug tip templates per plug and camera |
 </details>
 
 ## License

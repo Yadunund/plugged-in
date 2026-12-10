@@ -48,6 +48,16 @@ the image border the board runs off, rises 5 cm and fits again.
 
 <br clear="right">
 
+## Plug in the gripper ([`plug_in_hand.py`](../plugged_in/plug_in_hand.py))
+
+The plug does not sit exactly where the nominal grasp says: up to ~8 mm off at the tip. From the
+start view, a gradient template of the plug tip is matched around the nominal tip's projection in
+each camera; each camera's pixel shift constrains the tip's 3D offset through that camera's
+projection Jacobian, and least squares over the cameras gives the tip in the TCP frame (0.25 mm
+median error on simulated views with known poses). An estimate within 15 mm of nominal replaces
+the nominal tip for the approach, the push and the depth measurement; when the cameras disagree by
+more than 3 px, the nominal grasp is kept.
+
 ## Port search ([`port_refine.py`](../plugged_in/port_refine.py))
 
 <img src="media/port-search.png" width="420" align="right" alt="Search score over module slide and yaw">
@@ -62,10 +72,14 @@ offset across the rail that absorbs board-pose error.
   raw intensity.
 - **Score.** Normalised cross-correlation (NCC) with a per-port template (the mean rectified
   appearance over simulated views with known port poses), averaged over the cameras that see the
-  plane.
+  plane. For NIC cards the ranking averages over all three cameras, a camera that misses the plane
+  counting as 0, so a match seen by one camera does not outrank one seen by several.
 - **Search.** A coarse grid (2 mm, 2°, 1 mm; every third template point) scores 3311 NIC or 174
   SC hypotheses. A full-resolution pattern search refines the best three. Scores under 0.15 count
   as not found.
+- **Documented range first.** A card's two ports look alike, so a pose shifted by the port spacing
+  (23.2 mm) can match almost as well as the true one. A pose outside the slide range the challenge
+  documents (−21.5 to +23.4 mm) is kept only when it beats the best pose inside it by 0.10.
 
 The search runs in a separate process ([`vision_worker.py`](../plugged_in/vision_worker.py),
 length-prefixed pickle over stdin/stdout), so it never holds the ROS node's interpreter lock.
@@ -97,8 +111,9 @@ the SC path uses 1000 N/m (damping 126 N·s/m), which holds the error near 0.5 m
   (up to 30 mm, 12 mm for SC) and a spiral in the entrance plane grows by 0.25 mm (up to 2.5 mm, 2 turns/s). SC
   also turns ±1° about its axis.
 - **Back off** above 15 N of contact (12 N for SC).
-- **Seat.** Within tolerance of full depth, hold 3 mm past it for 1 s (SFP) or 3 s (SC) so the
-  port's touch sensor registers.
+- **Seat.** Within tolerance of full depth, hold 3 mm past it for 1.5 s (SFP) or 3 s (SC): the
+  port's touch sensor registers after 1 s of unbroken contact, and the SFP contact begins slightly
+  after full depth.
 - **Blocked.** An SC plug that starts more than 20 mm before the entrance is not pushed.
 
 ## Scoring
