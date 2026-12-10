@@ -9,7 +9,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0"></a>
   <a href="https://docs.ros.org/en/kilted/"><img src="https://img.shields.io/badge/ROS%202-Kilted-22314E?logo=ros" alt="ROS 2 Kilted"></a>
   <img src="https://img.shields.io/badge/python-numpy%20%2B%20OpenCV-3776AB?logo=python&logoColor=white" alt="Python: numpy and OpenCV">
-  <a href="#results"><img src="https://img.shields.io/badge/eval__config-293.9%20%2F%20300-brightgreen" alt="eval_config score 293.9 of 300"></a>
+  <a href="#results"><img src="https://img.shields.io/badge/eval__config-294.1%20%2F%20300-brightgreen" alt="eval_config score 294.1 of 300"></a>
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@ the target port with its three wrist cameras and seats an SFP or SC plug under i
 
 - 🎯 **Sub-millimetre port pose from cameras alone.** Logo fit, then gradient template search:
   port position error 0.14–0.59 mm on `eval_config` and `sample_config`.
-- 🔌 **Full SFP and SC insertions:** up to 293.9 / 300 on `eval_config` and 291.5 / 300 on
+- 🔌 **Full SFP and SC insertions:** up to 294.1 / 300 on `eval_config` and 291.5 / 300 on
   `sample_config`.
 - 🧮 **No learned weights, no ground truth, no per-scene tuning.** 1228 lines of Python on numpy and OpenCV.
 
