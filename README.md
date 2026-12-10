@@ -9,7 +9,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0"></a>
   <a href="https://docs.ros.org/en/kilted/"><img src="https://img.shields.io/badge/ROS%202-Kilted-22314E?logo=ros" alt="ROS 2 Kilted"></a>
   <img src="https://img.shields.io/badge/python-numpy%20%2B%20OpenCV-3776AB?logo=python&logoColor=white" alt="Python: numpy and OpenCV">
-  <a href="#results"><img src="https://img.shields.io/badge/eval__config-293%20%2F%20300-brightgreen" alt="eval_config score 293 of 300"></a>
+  <a href="#results"><img src="https://img.shields.io/badge/eval__config-293.9%20%2F%20300-brightgreen" alt="eval_config score 293.9 of 300"></a>
 </p>
 
 <p align="center">
@@ -20,9 +20,10 @@ A policy for the [AI for Industry Challenge](https://github.com/intrinsic-dev/ai
 the target port with its three wrist cameras and seats an SFP or SC plug under impedance control.
 
 - 🎯 **Sub-millimetre port pose from cameras alone.** Logo fit, then gradient template search:
-  port position error 0.14–0.46 mm on `eval_config`.
-- 🔌 **9 / 9 full insertions** on `eval_config`, with no excess force and no off-limit contact.
-- 🧮 **No learned weights, no ground truth, no per-scene tuning.** 1072 lines of Python on numpy and OpenCV.
+  port position error 0.14–0.59 mm on `eval_config` and `sample_config`.
+- 🔌 **Full SFP and SC insertions:** up to 293.9 / 300 on `eval_config` and 291.5 / 300 on
+  `sample_config`.
+- 🧮 **No learned weights, no ground truth, no per-scene tuning.** 1228 lines of Python on numpy and OpenCV.
 
 ## Try it
 
@@ -51,19 +52,16 @@ PYTHONPATH=$PWD/plugged-in${PYTHONPATH:+:$PYTHONPATH} \
   <img src="docs/media/montage.gif" width="100%" alt="Three randomised scenes: an SC port, an SFP port and an SFP port on a crowded board">
 </p>
 
-`eval_config`: three trials of 100 points each, three independent runs. Totals are the scorer's;
-trial cells are rounded.
+Example runs of the toolkit's two configs (three trials of 100 points each). Totals are the
+scorer's; trial cells are rounded.
 
-| Run | Trial 1 (SFP) | Trial 2 (SFP) | Trial 3 (SC) | Total |
+| Run | `eval_config` trials (SFP · SFP · SC) | Total | `sample_config` trials (SFP · SFP · SC) | Total |
 |---|---|---|---|---|
-| 1 | 97.8 · 13.1 s | 97.2 · 16.1 s | 98.1 · 12.1 s | **293.1** |
-| 2 | 97.8 · 13.1 s | 97.5 · 15.1 s | 98.1 · 12.1 s | **293.3** |
-| 3 | 97.5 · 14.1 s | 97.4 · 15.1 s | 98.1 · 12.1 s | **293.0** |
+| 1 | 97.6 · 98.2 · 98.1 | **293.9** | 95.6 · 96.7 · 97.6 | **289.9** |
+| 2 | 97.2 · 98.3 · 98.1 | **293.6** | 96.6 · 97.0 · 97.8 | **291.5** |
+| 3 | 97.6 · 98.2 · 98.0 | **293.8** | 96.3 · 94.7 · 97.8 | **288.9** |
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/score-dark.png">
-  <img src="docs/media/score-light.png" width="800" alt="Points lost per trial: 1.5 to 2.3 to task time, 0.3 to 0.5 to jerk, nothing else">
-</picture>
+A full insertion takes 12–24 s.
 
 ## How it works
 
