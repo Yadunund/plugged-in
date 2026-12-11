@@ -9,11 +9,11 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0"></a>
   <a href="https://docs.ros.org/en/kilted/"><img src="https://img.shields.io/badge/ROS%202-Kilted-22314E?logo=ros" alt="ROS 2 Kilted"></a>
   <img src="https://img.shields.io/badge/python-numpy%20%2B%20OpenCV-3776AB?logo=python&logoColor=white" alt="Python: numpy and OpenCV">
-  <a href="#results"><img src="https://img.shields.io/badge/eval__config-294.1%20%2F%20300-brightgreen" alt="eval_config score 294.1 of 300"></a>
+  <img src="https://img.shields.io/badge/eval__config-294.1%20%2F%20300-brightgreen" alt="eval_config score 294.1 of 300">
 </p>
 
 <p align="center">
-  <img src="docs/media/hero.gif" width="800" alt="The UR5e inserting an SFP plug into a NIC card port">
+  <img src="docs/media/showcase.gif" width="600" alt="The three eval_config trials at 2x speed: the Gazebo view with the three wrist camera views below, two SFP insertions and one SC insertion">
 </p>
 
 A policy for the [AI for Industry Challenge](https://github.com/intrinsic-dev/aic): a UR5e finds
@@ -45,23 +45,6 @@ PYTHONPATH=$PWD/plugged-in${PYTHONPATH:+:$PYTHONPATH} \
 | Gradients rectified onto the entrance plane, against the port template | Search score over slide and yaw; chosen pose, 0.59 mm position error |
 
 *One simulated frame, drawn with this repo's `board_pose` and `port_refine`.*
-
-## Results
-
-<p align="center">
-  <img src="docs/media/montage.gif" width="100%" alt="Three randomised scenes: an SC port, an SFP port and an SFP port on a crowded board">
-</p>
-
-Example runs of the toolkit's two configs (three trials of 100 points each). Totals are the
-scorer's; trial cells are rounded.
-
-| Run | `eval_config` trials (SFP · SFP · SC) | Total | `sample_config` trials (SFP · SFP · SC) | Total |
-|---|---|---|---|---|
-| 1 | 97.6 · 98.2 · 98.1 | **293.9** | 95.6 · 96.7 · 97.6 | **289.9** |
-| 2 | 97.2 · 98.3 · 98.1 | **293.6** | 96.6 · 97.0 · 97.8 | **291.5** |
-| 3 | 97.6 · 98.2 · 98.0 | **293.8** | 96.3 · 94.7 · 97.8 | **288.9** |
-
-A trial takes 12–24 s from the task to a full insertion.
 
 ## How it works
 
